@@ -7,6 +7,7 @@ VISION_REPO=unsloth/Muse-Glimmer-1.5-30B-GGUF
 VISION_FILE=mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf
 APP=https://github.com/satoshibjj/LOCALLLM1/archive/refs/heads/main.tar.gz
 PORT=18080
+IPORT=18081
 
 say(){ printf '\n\033[36m== %s\033[0m\n' "$1"; }
 die(){ printf '\n\033[31m中止: %s\033[0m\n' "$1"; exit 1; }
@@ -34,6 +35,8 @@ hfinfo(){
   [[ "$HF_SIZE" =~ ^[0-9]+$ && "$HF_SHA" =~ ^[0-9a-f]{64}$ ]] || die '配布元からファイル情報を読めませんでした。'
 }
 
+export -f say die bytes sha fetch hfinfo
+
 say '1/6 Macの性能を確認'
 [ "$(uname -s)" = Darwin ] || die 'これはMac用です。'
 [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = 1 ] || die 'Intel版のMacでは、このモデルは遅すぎて実用になりません。'
@@ -53,6 +56,10 @@ else die "メモリ${RAM}GBでは足りません（最低8GB）。何もダウ�
 VIS=1
 echo "  使うモデル: $MODEL_BASE$Q"
 if [ $VIS = 1 ]; then read -r -p '  写真も読めるようにしますか？ 0.5〜2GB増えます [Y/n] ' a || true; if [[ "$a" == [nN]* ]]; then VIS=0; fi; fi
+
+IMG=1; read -r -p '  画像生成も入れますか？ 約5GBダウンロードし、変換後は約2GBになります [Y/n] ' a || true; if [[ "$a" == [nN]* ]]; then IMG=0; fi
+# 画像を作る前に文章AIをメモリから降ろすまでの秒数（0=降ろさない）
+SLEEP=0; if [ $IMG = 1 ]; then if [ $RAM -lt 16 ]; then SLEEP=20; elif [ $RAM -lt 48 ]; then SLEEP=40; fi; fi
 
 say '2/6 保存場所'
 ROOT="$HOME/Desktop/LOCALLLM1"
@@ -93,10 +100,17 @@ if [ $VIS = 1 ]; then echo "  $VISION_FILE"; fetch "https://huggingface.co/$VISI
 say '5/6 合言葉と画面'
 TMP=$(mktemp -d); curl -fsSL "$APP" | tar -xz -C "$TMP" --strip-components 1
 for f in index.html manifest.webmanifest icon.png sw.js; do cp "$TMP/$f" "$ROOT/web/"; done
-cp "$TMP/mac/start.command" "$ROOT/start.command"; chmod +x "$ROOT/start.command"; rm -r "$TMP"
+cp "$TMP/mac/start.command" "$TMP/mac/imgserver.py" "$ROOT/"; chmod +x "$ROOT/start.command"
 if [ ! -s "$ROOT/api-key.txt" ]; then (umask 077; od -An -N16 -tx1 /dev/urandom | tr -d ' \n' > "$ROOT/api-key.txt"); fi
-{ echo "EXE='${EXE#"$ROOT"/}'"; echo "MODEL='models/$MODEL'"; if [ $VIS = 1 ]; then echo "MMPROJ='models/$VISION_FILE'"; else echo "MMPROJ=''"; fi; echo "CTX=$CTX"; echo "SAMP='$SAMP'"; echo "PORT=$PORT"; } > "$ROOT/config.sh"
+{ echo "EXE='${EXE#"$ROOT"/}'"; echo "MODEL='models/$MODEL'"; if [ $VIS = 1 ]; then echo "MMPROJ='models/$VISION_FILE'"; else echo "MMPROJ=''"; fi; echo "CTX=$CTX"; echo "SAMP='$SAMP'"; echo "PORT=$PORT"; echo "IPORT=$IPORT"; echo "SLEEP=$SLEEP"; } > "$ROOT/config.sh"
 if [ "$ROOT" != "$HOME/Desktop/LOCALLLM1" ] && [ ! -e "$HOME/Desktop/LOCALLLM1" ]; then ln -s "$ROOT" "$HOME/Desktop/LOCALLLM1"; fi
+
+if [ $IMG = 1 ]; then
+  say '画像生成'
+  # 失敗しても文章AIのほうは使えるように先へ進む
+  bash "$TMP/mac/setup-image.sh" "$ROOT" || echo '  画像生成だけ準備できませんでした。上の文字を送ってください。文章のAIはこのまま使えます。'
+else rm -f "$ROOT/python-path.txt"; fi
+rm -r "$TMP"
 
 say '6/6 スマホからつなぐ準備（Tailscale）'
 echo '  Tailscaleは、自分の端末だけを安全につなぐソフトです（個人利用は無料）。'
@@ -109,7 +123,7 @@ fi
 if [ -x $TS ]; then
   $TS up || true
   echo '  下にURLが出たら、ブラウザで開いてHTTPSを有効にしてください。'
-  $TS serve --bg $PORT || echo '  Tailscaleの設定がまだです。ログインしてから、同じコマンドをもう一度実行してください。'
+  { $TS serve --bg $PORT && $TS serve --bg --https=8443 $IPORT; } || echo '  Tailscaleの設定がまだです。ログインしてから、同じコマンドをもう一度実行してください。'
 else echo '  Tailscaleが未設定です。Macだけで使えます。スマホで使うときは同じコマンドをもう一度実行してください。'; fi
 
 printf '\n\033[32m完了しました。LOCALLLM1を起動します。\033[0m\n'

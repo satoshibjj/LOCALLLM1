@@ -11,10 +11,15 @@ if curl -s -o /dev/null -m 3 "$L/health"; then echo 'すでに起動していま
 
 set -- -m "$MODEL" -c "$CTX" -np 1 --jinja --host 127.0.0.1 --port "$PORT" --path web --api-key-file api-key.txt \
   --cors-origins https://satoshibjj.github.io --cors-headers Authorization,Content-Type $SAMP
+if [ "${SLEEP:-0}" -gt 0 ]; then set -- "$@" --sleep-idle-seconds "$SLEEP"; fi
 if [ -n "$MMPROJ" ]; then set -- "$@" --mmproj "$MMPROJ"; fi
 echo 'AIを読み込んでいます。この窓を閉じるとAIも止まります。'
 "./$EXE" "$@" & P=$!
-trap 'kill $P 2>/dev/null' EXIT HUP INT TERM
+I=''
+if [ -s python-path.txt ]; then
+  LOCALLLM1_ROOT="$PWD" PORT=$PORT IMG_PORT=${IPORT:-18081} IMG_WAIT=$(( ${SLEEP:-0} > 0 ? SLEEP + 15 : 0 )) "$(cat python-path.txt)" imgserver.py & I=$!
+fi
+trap 'kill $P $I 2>/dev/null' EXIT HUP INT TERM
 command -v caffeinate >/dev/null && caffeinate -is -w $P &
 READY=0
 for i in $(seq 450); do

@@ -23,6 +23,8 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/satoshibjj/LOCALLLM1/mai
 
 デスクトップに `LOCALLLM1` フォルダができ、llama.cpp とモデル（約3〜30GB）が入ります。種類はPCの性能に合わせて選びます。メモリ8〜23GBのMacでは、30Bの代わりに軽い4Bモデル（約3GB）を使います。
 
+Macでは画像生成も入れられます（macOS 15以降、約5GBダウンロード、変換後は約2GB）。あとから足すときは、同じコマンドをもう一度実行します。
+
 ### 3. スマホ
 1. Tailscaleアプリを入れ、**PCと同じアカウント**でログインしてオンにする
 2. PCの画面で **設定 → スマホをつなぐ** を押し、QRコードをスマホのカメラで読む
@@ -34,11 +36,17 @@ iPhoneでは、ホーム画面のアプリとSafariで設定が別々に保存�
 ## ふだん
 PCでAIを起動しておき（Macは `LOCALLLM1` フォルダの `start.command`、Windowsはデスクトップの「LOCALLLM1を起動」）、スマホで上のリンクかホーム画面のアイコンを開きます。
 
+## 画像を作る（Mac）
+最初の画面で **画像を作る** を選び、作りたいものを書きます。日本語はPCのAIが英語に直してから描きます。英語で書くとそのまま使います。枚数の上限はありません。
+
+メモリ8GBでは文章のAIと画像のAIを交代で動かすため、切り替えのたびに少し待ちます。サイズは512〜768ピクセルです。未成年を性的に描く指示は受け付けません。
+
 ## 困ったとき
 | 症状 | 確認すること |
 |---|---|
 | PCにつながりません | PCがスリープしていないか（MacBookはふたを開けておく）、起動の窓が開いているか、スマホのTailscaleがオンか |
 | 返事が遅い | 「考える深さ」を浅いにする。または セットアップをやり直して小さい種類を選ぶ |
+| 画像の係につながりません | セットアップをやり直して「画像生成」を入れる |
 | 途中で落ちる | メモリ不足の可能性。セットアップをやり直して小さい種類を選ぶ |
 
 ## 安全のために
@@ -50,4 +58,5 @@ PCでAIを起動しておき（Macは `LOCALLLM1` フォルダの `start.command
 - モデル: [Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF](https://huggingface.co/Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF)（Apache-2.0）
 - 軽いモデル: [Huihui-Qwen3.5-4B-abliterated-GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF)（Apache-2.0）
 - 画像を読む部品: [unsloth/Muse-Glimmer-1.5-30B-GGUF](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF)
-- 実行ソフト: [llama.cpp](https://github.com/ggml-org/llama.cpp)
+- 画像モデル: [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo)（Stability AIのライセンス）
+- 実行ソフト: [llama.cpp](https://github.com/ggml-org/llama.cpp)、[stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)
