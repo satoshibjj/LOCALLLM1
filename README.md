@@ -21,7 +21,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/satoshibjj/LOCALLLM1/mai
 
 **Windows 10/11**: 緑の **Code → Download ZIP** で保存して展開し、`setup.bat` をダブルクリック
 
-デスクトップに `LOCALLLM1` フォルダができ、llama.cpp とモデル（約11〜30GB）が入ります。種類はPCの性能に合わせて選びます。メモリの目安は24GB以上です。16GBではぎりぎり、8GBでは動きません。
+デスクトップに `LOCALLLM1` フォルダができ、llama.cpp とモデル（約3〜30GB）が入ります。種類はPCの性能に合わせて選びます。メモリ8〜23GBのMacでは、30Bの代わりに軽い4Bモデル（約3GB）を使います。
 
 ### 3. スマホ
 1. Tailscaleアプリを入れ、**PCと同じアカウント**でログインしてオンにする
@@ -48,5 +48,6 @@ PCでAIを起動しておき（Macは `LOCALLLM1` フォルダの `start.command
 
 ## 使っているもの
 - モデル: [Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF](https://huggingface.co/Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF)（Apache-2.0）
+- 軽いモデル: [Huihui-Qwen3.5-4B-abliterated-GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF)（Apache-2.0）
 - 画像を読む部品: [unsloth/Muse-Glimmer-1.5-30B-GGUF](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF)
 - 実行ソフト: [llama.cpp](https://github.com/ggml-org/llama.cpp)

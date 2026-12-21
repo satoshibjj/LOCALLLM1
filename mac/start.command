@@ -10,7 +10,7 @@ L="http://127.0.0.1:$PORT"; URL="$L/#key=$KEY&pc=$PC"
 if curl -s -o /dev/null -m 3 "$L/health"; then echo 'すでに起動しています。'; open "$URL"; exit 0; fi
 
 set -- -m "$MODEL" -c "$CTX" -np 1 --jinja --host 127.0.0.1 --port "$PORT" --path web --api-key-file api-key.txt \
-  --cors-origins https://satoshibjj.github.io --cors-headers Authorization,Content-Type
+  --cors-origins https://satoshibjj.github.io --cors-headers Authorization,Content-Type $SAMP
 if [ -n "$MMPROJ" ]; then set -- "$@" --mmproj "$MMPROJ"; fi
 echo 'AIを読み込んでいます。この窓を閉じるとAIも止まります。'
 "./$EXE" "$@" & P=$!

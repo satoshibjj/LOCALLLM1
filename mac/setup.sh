@@ -39,20 +39,20 @@ say '1/6 Macの性能を確認'
 [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = 1 ] || die 'Intel版のMacでは、このモデルは遅すぎて実用になりません。'
 RAM=$(( $(sysctl -n hw.memsize) / 1073741824 ))
 echo "  $(sysctl -n machdep.cpu.brand_string) / メモリ ${RAM}GB"
-VIS=1
+SAMP='--temp 1.0 --top-p 0.95 --top-k 64 --min-p 0'
 if   [ $RAM -ge 48 ]; then Q=Q8_0;       CTX=32768
 elif [ $RAM -ge 36 ]; then Q=UD-Q5_K_XL; CTX=32768
 elif [ $RAM -ge 32 ]; then Q=UD-Q4_K_XL; CTX=32768
 elif [ $RAM -ge 24 ]; then Q=UD-Q3_K_XL; CTX=16384
-elif [ $RAM -ge 16 ]; then Q=UD-IQ2_XXS; CTX=4096; VIS=0
-else die "メモリ${RAM}GBでは、このモデル（最小でも約11GB）は動きません。何もダウンロードしていません。この画面を送ってもらえれば、小さいモデルに替えます。"; fi
-echo "  使う種類: $Q"
-if [ $RAM -lt 24 ]; then
-  echo '  注意: メモリがぎりぎりです。とても遅いか、起動できない可能性があります。'
-  echo '  いちばん小さく圧縮した版なので、賢さもかなり落ちます。'
-  ask '  それでも約11GBをダウンロードして試しますか？' || die '何もダウンロードしていません。この画面を送ってもらえれば、小さいモデルに替えます。'
-fi
-if [ $VIS = 1 ]; then read -r -p '  写真も読めるようにしますか？ 約2GB増えます [Y/n] ' a || true; if [[ "$a" == [nN]* ]]; then VIS=0; fi; fi
+elif [ $RAM -ge 8 ];  then
+  # 30Bが載らないMacでは、軽い4Bの改変版を使う
+  MODEL_REPO=mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF; VISION_REPO=$MODEL_REPO
+  MODEL_BASE=Huihui-Qwen3.5-4B-abliterated.; VISION_FILE=Huihui-Qwen3.5-4B-abliterated.mmproj-Q8_0.gguf
+  Q=Q4_K_M; CTX=16384; SAMP='--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5'
+else die "メモリ${RAM}GBでは足りません（最低8GB）。何もダウンロードしていません。"; fi
+VIS=1
+echo "  使うモデル: $MODEL_BASE$Q"
+if [ $VIS = 1 ]; then read -r -p '  写真も読めるようにしますか？ 0.5〜2GB増えます [Y/n] ' a || true; if [[ "$a" == [nN]* ]]; then VIS=0; fi; fi
 
 say '2/6 保存場所'
 ROOT="$HOME/Desktop/LOCALLLM1"
@@ -85,7 +85,7 @@ fi
 EXE=$(find "$ROOT/$EDIR" -name llama-server -type f | head -1); [ -n "$EXE" ] || die 'llama-server が見つかりません。'
 chmod +x "$EXE"
 
-say '4/6 モデル（回線により数十分〜数時間。途中で閉じても続きから）'
+say '4/6 モデル（回線により数分〜数時間。途中で閉じても続きから）'
 echo "  $MODEL"
 fetch "https://huggingface.co/$MODEL_REPO/resolve/main/$MODEL" "$ROOT/models/$MODEL" "$MS" "$MH"
 if [ $VIS = 1 ]; then echo "  $VISION_FILE"; fetch "https://huggingface.co/$VISION_REPO/resolve/main/$VISION_FILE" "$ROOT/models/$VISION_FILE" "$VS" "$VH"; fi
@@ -95,7 +95,7 @@ TMP=$(mktemp -d); curl -fsSL "$APP" | tar -xz -C "$TMP" --strip-components 1
 for f in index.html manifest.webmanifest icon.png sw.js; do cp "$TMP/$f" "$ROOT/web/"; done
 cp "$TMP/mac/start.command" "$ROOT/start.command"; chmod +x "$ROOT/start.command"; rm -r "$TMP"
 if [ ! -s "$ROOT/api-key.txt" ]; then (umask 077; od -An -N16 -tx1 /dev/urandom | tr -d ' \n' > "$ROOT/api-key.txt"); fi
-{ echo "EXE='${EXE#"$ROOT"/}'"; echo "MODEL='models/$MODEL'"; if [ $VIS = 1 ]; then echo "MMPROJ='models/$VISION_FILE'"; else echo "MMPROJ=''"; fi; echo "CTX=$CTX"; echo "PORT=$PORT"; } > "$ROOT/config.sh"
+{ echo "EXE='${EXE#"$ROOT"/}'"; echo "MODEL='models/$MODEL'"; if [ $VIS = 1 ]; then echo "MMPROJ='models/$VISION_FILE'"; else echo "MMPROJ=''"; fi; echo "CTX=$CTX"; echo "SAMP='$SAMP'"; echo "PORT=$PORT"; } > "$ROOT/config.sh"
 if [ "$ROOT" != "$HOME/Desktop/LOCALLLM1" ] && [ ! -e "$HOME/Desktop/LOCALLLM1" ]; then ln -s "$ROOT" "$HOME/Desktop/LOCALLLM1"; fi
 
 say '6/6 スマホからつなぐ準備（Tailscale）'
