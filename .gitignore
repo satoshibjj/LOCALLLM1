@@ -4,4 +4,3 @@ config.json
 models/
 engine/
 config.sh
-python-path.txt

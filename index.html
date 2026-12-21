@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.ts.net https://*.ts.net:8443 http://127.0.0.1:18081; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.ts.net; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LOCALLLM1">
@@ -30,7 +30,6 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px 16px}
 .m{margin:0 0 24px;overflow-wrap:anywhere}
 .m.user .b{background:var(--mine);border-radius:14px;padding:10px 14px;margin-left:auto;width:fit-content;max-width:88%;white-space:pre-wrap}
 .m img{max-width:100%;max-height:240px;border-radius:10px;display:block;margin:0 0 6px auto}
-.m.assistant img{max-height:70dvh;margin:0 0 8px}
 .b>:first-child{margin-top:0}.b>:last-child{margin-bottom:0}
 .b h3,.b h4{font-size:1.08em;line-height:1.5;margin:1.3em 0 .4em}
 .b ul,.b ol{padding-left:1.5em}.b blockquote{margin:1em 0;padding-left:14px;border-left:2px solid var(--line);color:var(--sub)}
@@ -72,8 +71,7 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
 <div class="row"><button id="bA" aria-label="写真やファイルを追加">添付</button>
 <textarea id="in" rows="1" placeholder="メッセージ" aria-label="メッセージ"></textarea>
 <button id="go">送信</button></div>
-<div class="opt" id="topt"><label>考える深さ <select id="eff"><option value="none">考えない（いちばん速い）</option><option value="low">浅い（速い）</option><option value="medium">ふつう</option><option value="high">深い</option><option value="xhigh">最大（遅い）</option></select></label></div>
-<div class="opt" id="iopt" hidden><label>形 <select id="isz"><option value="512x512">正方形</option><option value="512x768">縦長</option><option value="768x512">横長</option></select></label><label>仕上げ <select id="ist"><option value="1">速い</option><option value="4">ふつう</option><option value="8">ていねい</option></select></label></div>
+<div class="opt"><label>考える深さ <select id="eff"><option value="none">考えない（いちばん速い）</option><option value="low">浅い（速い）</option><option value="medium">ふつう</option><option value="high">深い</option><option value="xhigh">最大（遅い）</option></select></label></div>
 <input id="file" type="file" multiple hidden>
 </div></footer>
 
@@ -93,11 +91,10 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
 const $=i=>document.getElementById(i), PAGES='https://satoshibjj.github.io/LOCALLLM1/';
 const HOST=/^[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net(:\d{1,5})?$/;
 const remote=location.hostname.endsWith('github.io');
-const cfg=Object.assign({pc:'',key:'',sys:'',temp:null,eff:'none',preset:0,isz:'512x512',ist:'4'},(()=>{try{return JSON.parse(localStorage.getItem('locallm1.cfg'))||{}}catch{return{}}})());
+const cfg=Object.assign({pc:'',key:'',sys:'',temp:null,eff:'none',preset:0},(()=>{try{return JSON.parse(localStorage.getItem('locallm1.cfg'))||{}}catch{return{}}})());
 const save=()=>{try{localStorage.setItem('locallm1.cfg',JSON.stringify(cfg))}catch{}};
 const base=()=>remote?(cfg.pc?'https://'+cfg.pc:null):location.origin;
-const PRE=[['ふつうに話す',''],['文章を書く','あなたは腕のよい日本語の書き手です。目的と読み手に合わせ、自然で読みやすい文章を書いてください。'],['翻訳する','入力が日本語なら自然な英語に、それ以外なら自然な日本語に翻訳してください。訳文を先に示してください。'],['コードを書く','あなたは熟練のプログラマーです。そのまま動く完全なコードと、短い説明を示してください。'],['要約する','与えられた内容の要点を、重要な順に短くまとめてください。'],['案を出す','方向性の違う具体的なアイデアを複数出し、それぞれの良い点と弱点を一言添えてください。'],['画像を作る','']];
-const IMG=PRE.length-1,isImg=()=>chat.preset==IMG;
+const PRE=[['ふつうに話す',''],['文章を書く','あなたは腕のよい日本語の書き手です。目的と読み手に合わせ、自然で読みやすい文章を書いてください。'],['翻訳する','入力が日本語なら自然な英語に、それ以外なら自然な日本語に翻訳してください。訳文を先に示してください。'],['コードを書く','あなたは熟練のプログラマーです。そのまま動く完全なコードと、短い説明を示してください。'],['要約する','与えられた内容の要点を、重要な順に短くまとめてください。'],['案を出す','方向性の違う具体的なアイデアを複数出し、それぞれの良い点と弱点を一言添えてください。']];
 
 /* ---------- 保存（IndexedDB） ---------- */
 const db=new Promise((ok,ng)=>{const r=indexedDB.open('locallm1',1);r.onupgradeneeded=()=>r.result.createObjectStore('chats',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});db.catch(()=>{});
@@ -123,20 +120,19 @@ function md(src){let out='',L=src.split('\n'),i=0,m;
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);return b};
 const copy=async(t,b)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='コピー済み'}catch{b.textContent='失敗'}setTimeout(()=>b.textContent=o,1200)};
 function el(m,i){const d=document.createElement('div');d.className='m '+m.role;
- for(const u of m.imgs||[]){const im=new Image;im.src=u;im.alt=m.role=='user'?'添付した写真':'作った画像';d.append(im)}
+ for(const u of m.imgs||[]){const im=new Image;im.src=u;im.alt='添付した写真';d.append(im)}
  if(m.think){const t=document.createElement('details');t.className='th';const s=document.createElement('summary');s.textContent='考えた内容';const x=document.createElement('div');x.textContent=m.think;t.append(s,x);d.append(t)}
  const b=document.createElement('div');b.className='b';if(m.role=='user')b.textContent=m.text;else b.innerHTML=md(m.text);if(m.text)d.append(b);
  if(m.err){const e=document.createElement('p');e.className='err';e.textContent=m.err;d.append(e)}
  if(!m.live){const a=document.createElement('div');a.className='act';
-  if(m.role=='assistant'&&m.imgs?.length)a.append(btn('保存',()=>saveImg(m.imgs[0])));
   if(m.text)a.append(btn('コピー',b=>copy(m.text,b)));
   if(m.role=='assistant'){if(m.text&&'speechSynthesis'in window)a.append(btn('読み上げ',()=>{if(speechSynthesis.speaking)return speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.text);u.lang='ja-JP';speechSynthesis.speak(u)}));
-   if(i==chat.msgs.length-1)a.append(btn('もう一度',()=>{if(ctl)return;chat.msgs.pop();isImg()?paint():run()}))}
+   if(i==chat.msgs.length-1)a.append(btn('もう一度',()=>{if(ctl)return;chat.msgs.pop();run()}))}
   else a.append(btn('編集',()=>{if(ctl)return;$('in').value=m.raw??m.text;files=(m.imgs||[]).map(u=>({img:u})).concat(m.docs||[]);chat.msgs.length=i;store(chat);atts();draw();grow();$('in').focus()}));
   d.append(a)}
  return d}
-function draw(){$('topt').hidden=isImg();$('iopt').hidden=!isImg();$('bA').hidden=isImg();$('in').placeholder=isImg()?'作りたい画像（日本語でOK）':'メッセージ';$('hello').hidden=chat.msgs.length>0;$('log').replaceChildren(...chat.msgs.map(el));
- $('pres').replaceChildren(...PRE.map((p,i)=>{const b=btn(p[0],()=>{chat.preset=cfg.preset=i;if(i==IMG){files=[];atts()}save();draw();$('in').focus()});b.setAttribute('aria-pressed',chat.preset==i);return b}));bottom()}
+function draw(){$('hello').hidden=chat.msgs.length>0;$('log').replaceChildren(...chat.msgs.map(el));
+ $('pres').replaceChildren(...PRE.map((p,i)=>{const b=btn(p[0],()=>{chat.preset=cfg.preset=i;save();draw();$('in').focus()});b.setAttribute('aria-pressed',chat.preset==i);return b}));bottom()}
 const bottom=()=>{$('main').scrollTop=1e9};
 $('log').addEventListener('click',e=>{if(e.target.className=='cp')copy(e.target.nextSibling.textContent,e.target)});
 
@@ -172,33 +168,9 @@ async function run(){if(ctl)return;if(!base())return openS('最初にPCとつな
   if(cut)m.err=(m.err?m.err+'\n':'')+'会話が長いため、古い部分を省いて答えました。'}
  catch(e){if(e.name=='AbortError')m.err=m.text?'':'停止しました。';else if(e instanceof TypeError){m.err=m.text?'途中で通信が切れました。':'PCにつながりません。PCとTailscaleがオンか確認してください。';check()}else m.err=e.message}
  delete m.live;ctl=null;$('go').textContent='送信';wl?.release().catch(()=>{});await store(c);if(chat===c){const y=$('main').scrollTop,near=$('main').scrollHeight-y-$('main').clientHeight<120;draw();if(!near)$('main').scrollTop=y}}
-/* ---------- 画像 ---------- */
-async function saveImg(u){const b=await(async()=>{const s=atob(u.split(',')[1]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'image/png'})})(),f=new File([b],'LOCALLLM1-'+Date.now()+'.png',{type:'image/png'});
- if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
- const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-const ibase=()=>{const h=remote?cfg.pc:location.hostname;return h.endsWith('127.0.0.1')?'http://127.0.0.1:18081':'https://'+h.replace(/:\d+$/,'')+':8443'};
-const wait=(ms,s)=>new Promise((ok,ng)=>{const t=setTimeout(ok,ms);s.addEventListener('abort',()=>{clearTimeout(t);ng(new DOMException('','AbortError'))},{once:true})});
-async function english(t,signal){if(/^[\x20-\x7e\s]*$/.test(t))return t;
- const r=await fetch(base()+'/v1/chat/completions',{method:'POST',headers:head(),signal,body:JSON.stringify({messages:[{role:'system',content:'Translate the image description into one concise English prompt for Stable Diffusion, under 50 words. Keep every detail the user gave, including ages, and add nothing that changes the meaning. Output only the prompt.'},{role:'user',content:t}],temperature:.2,max_tokens:200,reasoning_effort:'none',chat_template_kwargs:{enable_thinking:false}})});
- if(!r.ok)throw Error(r.status==401?'合言葉が違います。「設定」を確認してください。':'日本語を英語に直せませんでした。英語で書くとそのまま使えます。');
- const s=((await r.json()).choices?.[0]?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim().replace(/^["'`]+|["'`]+$/g,'');if(!s)throw Error('日本語を英語に直せませんでした。英語で書くとそのまま使えます。');return s}
-async function paint(){if(ctl)return;if(!base())return openS('最初にPCとつないでください。');
- const c=chat,src=[...c.msgs].reverse().find(x=>x.role=='user').text,m={role:'assistant',text:'',live:true};c.msgs.push(m);ctl=new AbortController;const sg=ctl.signal;$('go').textContent='停止';draw();
- const say=t=>{if(chat!==c)return;const p=document.createElement('p');p.className='note';p.textContent=t;$('log').lastChild.replaceChildren(p);bottom()};let id,wl;
- try{wl=await navigator.wakeLock?.request('screen')}catch{}
- const api=async(p,o={})=>{for(let n=0;;n++){let r;try{r=await fetch(ibase()+p,{headers:head(),signal:sg,...o})}catch(e){
-    if(e.name=='AbortError')throw e;if(o.method=='POST'||n>9)throw Error('画像の係につながりません。PCのセットアップで「画像生成」を入れたか、PCとTailscaleがオンか確認してください。');await wait(2000,sg);continue}
-   if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'エラー：'+r.status);return r}};
- try{say('指示を英語に直しています…');const en=await english(src,sg);
-  id=(await(await api('/jobs',{method:'POST',body:JSON.stringify({prompt:en,source:src,size:cfg.isz,steps:+cfg.ist})})).json()).id;
-  const t0=Date.now(),N={waiting:'順番を待っています',memory:'メモリを空けています',drawing:'描いています'};
-  for(;;){const s=await(await api('/jobs/'+id)).json();if(s.state=='done')break;if(s.state=='error')throw Error(s.error);if(s.state=='stopped')throw new DOMException('','AbortError');say(`${N[s.state]||''}…（${Math.round((Date.now()-t0)/1000)}秒）`);await wait(1500,sg)}
-  const b=await(await api('/jobs/'+id+'/png')).blob();m.imgs=[await new Promise((ok,ng)=>{const f=new FileReader;f.onload=()=>ok(f.result);f.onerror=()=>ng(Error('画像を読み込めませんでした。'));f.readAsDataURL(b)})];m.text=en}
- catch(e){if(e.name=='AbortError'){m.err='停止しました。';if(id)fetch(ibase()+'/jobs/'+id,{method:'DELETE',headers:head()}).catch(()=>{})}else if(e instanceof TypeError){m.err='PCにつながりません。PCとTailscaleがオンか確認してください。';check()}else m.err=e.message}
- delete m.live;ctl=null;$('go').textContent='送信';wl?.release().catch(()=>{});await store(c);if(chat===c)draw()}
 function send(){if(ctl)return ctl.abort();const raw=$('in').value.trim();if(!raw&&!files.length)return;if(!base())return openS('最初にPCとつないでください。');
  const docs=files.filter(f=>f.doc),imgs=files.filter(f=>f.img).map(f=>f.img);const text=docs.map(f=>`【ファイル：${f.name}】\n${f.doc}\n【ここまで】\n\n`).join('')+raw;
- chat.msgs.push({role:'user',text,raw,imgs,docs});if(!chat.title)chat.title=(raw||docs[0]?.name||'写真').slice(0,40);$('in').value='';files=[];atts();grow();store(chat);isImg()?paint():run()}
+ chat.msgs.push({role:'user',text,raw,imgs,docs});if(!chat.title)chat.title=(raw||docs[0]?.name||'写真').slice(0,40);$('in').value='';files=[];atts();grow();store(chat);run()}
 $('go').onclick=send;$('in').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKey||(!e.shiftKey&&matchMedia('(pointer:fine)').matches))){e.preventDefault();if(!ctl)send()}};
 const grow=()=>{const t=$('in');t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};$('in').oninput=grow;
 $('bA').onclick=()=>$('file').click();
@@ -207,7 +179,6 @@ $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(
    const b=await createImageBitmap(f),k=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);files.push({img:c.toDataURL('image/jpeg',.88)})}
   else{const t=await f.text();if(t.includes('\0'))throw 0;files.push({name:f.name,doc:t})}}catch{alert(f.name+' は読めませんでした。写真か、文字だけのファイル（txt・csv・コードなど）を選んでください。')}}atts()};
 function atts(){$('att').replaceChildren(...files.map((f,i)=>{const s=document.createElement('span');if(f.img){const im=new Image;im.src=f.img;im.alt='添付写真';s.append(im)}else s.append(f.name);s.append(btn('外す',()=>{files.splice(i,1);atts()}));return s}))}
-for(const k of['isz','ist']){$(k).value=cfg[k];$(k).onchange=()=>{cfg[k]=$(k).value;save()}}
 $('eff').value=cfg.eff;$('eff').onchange=()=>{cfg.eff=$('eff').value;save()};
 
 /* ---------- 画面 ---------- */
